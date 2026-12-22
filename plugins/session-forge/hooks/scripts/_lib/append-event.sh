@@ -120,21 +120,21 @@ SELECT last_insert_rowid(), '${prompt_q}', '${sid_q}', last_insert_rowid();
 "
 fi
 
-printf '%s\n' "$sql_body" | sqlite3 "$SF_DB" >/dev/null 2>>"$SF_ERRORS_LOG" || \
+printf '%s\n' "$sql_body" | sf_sqlite "$SF_DB" >/dev/null 2>>"$SF_ERRORS_LOG" || \
   sf_log_err "append-event: insert failed (event_type=$etype session=$sid)"
 
 # Backfill sessions.git_branch + git_dirty if still unset and this event has
 # a cwd inside a git repo. Cheap path: the SELECT short-circuits after the
 # first successful backfill, so subsequent events don't re-call git.
 if [ -n "$cwd" ] && [ -d "$cwd" ] && sf_have git; then
-  current_branch=$(sqlite3 "$SF_DB" "SELECT COALESCE(git_branch,'') FROM sessions WHERE id='${sid_q}';" 2>/dev/null)
+  current_branch=$(sf_sqlite "$SF_DB" "SELECT COALESCE(git_branch,'') FROM sessions WHERE id='${sid_q}';" 2>/dev/null)
   if [ -z "$current_branch" ]; then
     resolved_branch=$(git -C "$cwd" rev-parse --abbrev-ref HEAD 2>/dev/null)
     if [ -n "$resolved_branch" ]; then
       resolved_dirty=1
       [ -z "$(git -C "$cwd" status --porcelain 2>/dev/null)" ] && resolved_dirty=0
       branch_q=$(sf_sqlq "$resolved_branch")
-      sqlite3 "$SF_DB" "
+      sf_sqlite "$SF_DB" "
         UPDATE sessions
         SET git_branch='${branch_q}', git_dirty=${resolved_dirty}
         WHERE id='${sid_q}' AND (git_branch IS NULL OR git_branch='');

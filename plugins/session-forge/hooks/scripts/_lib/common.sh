@@ -5,7 +5,7 @@
 # Listens to:  n/a — sourced via `source "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/_lib/common.sh"`
 # Blocking:    no (helpers must not exit non-zero; callers control flow)
 # Input:       none
-# Output:      exports SF_* env vars; defines sf_log_err, sf_now_ms, sf_have.
+# Output:      exports SF_* env vars; defines sf_log_err, sf_now_ms, sf_have, sf_sqlite.
 #
 # Defines per-machine data paths (DB, JSONL dir, errors log) and a few
 # best-effort helpers. Deliberately does NOT call `set -e/-u` because the
@@ -43,3 +43,7 @@ sf_now_ms() {
 }
 
 sf_have() { command -v "$1" >/dev/null 2>&1; }
+
+# sqlite3 that waits for the write lock instead of failing with "database is
+# locked": async hooks and concurrent sessions write to the same DB.
+sf_sqlite() { sqlite3 -cmd '.timeout 5000' "$@"; }
