@@ -22,6 +22,10 @@ land in PR2+.
 All event payloads are also appended raw to a daily JSONL file as
 backup.
 
+`UserPromptSubmit`, `PreToolUse` and `PostToolUse` run with `async: true`,
+so capture never delays a prompt or a tool call. Rows can land out of
+order: read them by `ts`, not by `id`.
+
 ## Where data lives
 
 Nothing is written inside any repo. All data is local to your machine:
